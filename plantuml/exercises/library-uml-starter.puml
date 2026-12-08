@@ -20,6 +20,7 @@ hide empty members
 ' (Putting the parent/interface on the LEFT of the arrow keeps it on top, which
 '  is the convention used in these notes.)
 
+' Main item class
 abstract class Item {
   - title : String
   - catalogueNumber : String
@@ -27,19 +28,73 @@ abstract class Item {
   + getCatalogueNumber() : String
 }
 
-' TODO: add boxes for Book and DVD. What differs between them — a whole class,
-'       or just the value of a loan-period field?
+' Borrowing interface
+interface Borrowable {
+  + borrow(member : Member) : Loan
+  + returnItem(loan : Loan) : void
+}
 
-' TODO: reference-only items cannot be borrowed at all. Decide how to say that
-'       in the diagram: a subclass, or an interface (e.g. "Borrowable") that
-'       only some items realize?
+' Items that can be borrowed
+abstract class BorrowableItem {
+  # loanPeriodWeeks : int
+  + getLoanPeriodWeeks() : int
+}
 
-' TODO: add Member and Librarian. What do they have in common? Add the common
-'       supertype if you think one is warranted.
+class Book
+class DVD
+class ReferenceOnlyItem
 
-' TODO: add whatever represents a hold, and connect it to the classes that need
-'       to know about it.
+' Users
+abstract class LibraryUser {
+  # userId : String
+  + authenticate() : boolean
+}
 
-' TODO: add the arrows between all of your types.
+class Member {
+  - memberNumber : String
+  - lateFee : double
+  + login() : boolean
+  + placeHold(item : Item) : Hold
+}
 
+class Librarian {
+  + addItem(item : Item) : void
+  + waiveLateFee(member : Member) : void
+}
+
+' Holds and loans
+class Hold {
+  - holdDate : Date
+  + createHold() : void
+  + cancelHold() : void
+}
+
+class Loan {
+  - dueDate : Date
+  - returnDate : Date
+  + isOverdue() : boolean
+}
+
+' Inheritance
+Item <|-- BorrowableItem
+BorrowableItem <|-- Book
+BorrowableItem <|-- DVD
+Item <|-- ReferenceOnlyItem
+
+' Interface implementation
+Borrowable <|.. BorrowableItem
+
+' User inheritance
+LibraryUser <|-- Member
+LibraryUser <|-- Librarian
+
+' Associations with multiplicities
+Member "1" -- "0..*" Loan : borrows >
+BorrowableItem "1" -- "0..*" Loan : loaned in >
+
+Member "1" -- "0..*" Hold : places >
+BorrowableItem "1" -- "0..*" Hold : reserved by >
+
+Librarian "1" ..> "0..*" Item : manages >
+Librarian "1" ..> "0..*" Member : waives fees for >
 @enduml
